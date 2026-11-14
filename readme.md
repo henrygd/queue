@@ -134,8 +134,8 @@ queue.size(): number
 
 | Library                                                         | Version | Bundle size (B) | Weekly downloads |
 | :-------------------------------------------------------------- | :------ | :-------------- | :--------------- |
-| @henrygd/queue                                                  | 1.2.0   | 472             | hundreds :)      |
-| @henrygd/queue/rl                                               | 1.2.0   | 685             | -                |
+| @henrygd/queue                                                  | 1.2.1   | 498             | 140,673          |
+| @henrygd/queue/rl                                               | 1.2.1   | 711             | -                |
 | [p-limit](https://github.com/sindresorhus/p-limit)              | 5.0.0   | 1,763           | 118,953,973      |
 | [async.queue](https://github.com/caolan/async)                  | 3.2.5   | 6,873           | 53,645,627       |
 | [fastq](https://github.com/mcollina/fastq)                      | 1.17.1  | 3,050           | 39,257,355       |
