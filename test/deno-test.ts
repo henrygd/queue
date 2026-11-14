@@ -206,6 +206,12 @@ test('all should accept existing promises and wrappers', async () => {
 	expect(queue.size()).toBe(0)
 })
 
+test('task throwing synchronously should reject and release its slot', () => testSyncThrow(newQueue))
+
+test('async-storage task throwing synchronously should reject and release its slot', () =>
+	testSyncThrow(contextQueue)
+)
+
 test('should propagate async execution context properly', async () => {
 	const queue = contextQueue(2)
 	const store = new AsyncLocalStorage()
@@ -294,4 +300,28 @@ async function testRejections(createQueue: CreateQueue) {
 
 	expect(results).toEqual([1, 3])
 	expect(errors).toEqual(['Promise 2 failed', 'Promise 4 failed'])
+}
+
+async function testSyncThrow(createQueue: CreateQueue) {
+	// throwing task started directly from add()
+	const queue = createQueue(1)
+	// add() must return a rejected promise rather than throw
+	const bad = queue.add(() => JSON.parse('{bad'))
+	expect(bad).toBeInstanceOf(Promise)
+	await expect(bad).rejects.toBeInstanceOf(SyntaxError)
+	expect(queue.active()).toBe(0)
+	expect(await queue.add(async () => 'second')).toBe('second')
+	await queue.done()
+
+	// throwing task started after a previous task finishes
+	queue.add(() => wait(10))
+	const queued = queue.add(() => {
+		throw new SyntaxError('queued')
+	})
+	const next = queue.add(async () => 'next')
+	await expect(queued).rejects.toThrow('queued')
+	expect(await next).toBe('next')
+	await queue.done()
+	expect(queue.active()).toBe(0)
+	expect(queue.size()).toBe(0)
 }

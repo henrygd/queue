@@ -63,7 +63,8 @@ export let newQueue = (concurrency: number, rate?: number, interval?: number): Q
       }
    }
 
-   let run = () => {
+   // `r` is a scratch variable (saves bytes vs `let`); run() is always called without args
+   let run = (r?: PromiseLike<any>) => {
       // If already scheduled or no items in queue, skip
       if (scheduled || !head) return
 
@@ -96,7 +97,13 @@ export let newQueue = (concurrency: number, rate?: number, interval?: number): Q
       active++
       let curHead = head
       head = head.next
-      curHead.p().then(
+      // catch sync throws so the slot is always released
+      try {
+         r = curHead.p()
+      } catch (e) {
+         r = Promize.reject(e)
+      }
+      r.then(
          (v) => (curHead.res(v), afterRun()),
          (e) => (curHead.rej(e), afterRun())
       )
@@ -134,7 +141,7 @@ export let newQueue = (concurrency: number, rate?: number, interval?: number): Q
       },
       clear() {
          for (let node = head; node; node = node.next) {
-            node.rej(new Error('Queue cleared'))
+            node.rej(Error('Queue cleared'))
          }
          head = tail = null
          size = active

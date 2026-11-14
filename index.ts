@@ -53,12 +53,19 @@ export let newQueue = (concurrency: number): Queue => {
 		}
 	}
 
-	let run = () => {
+	// `r` is a scratch variable (saves bytes vs `let`); run() is always called without args
+	let run = (r?: PromiseLike<any>) => {
 		if (head && active < concurrency) {
 			active++
 			let curHead = head
 			head = head.next
-			curHead.p().then(
+			// catch sync throws so the slot is always released
+			try {
+				r = curHead.p()
+			} catch (e) {
+				r = Promize.reject(e)
+			}
+			r.then(
 				(v) => (curHead.res(v), afterRun()),
 				(e) => (curHead.rej(e), afterRun())
 			)
@@ -92,7 +99,7 @@ export let newQueue = (concurrency: number): Queue => {
 		},
 		clear() {
 			for (let node = head; node; node = node.next) {
-				node.rej(new Error('Queue cleared'))
+				node.rej(Error('Queue cleared'))
 			}
 			head = tail = null
 			size = active
