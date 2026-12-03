@@ -44,12 +44,17 @@ let newQueue = (concurrency) => {
       donePromise = resolveDonePromise?.();
     }
   };
-  let run = () => {
+  let run = (r) => {
     if (head && active < concurrency) {
       active++;
       let curHead = head;
       head = head.next;
-      curHead.p().then(
+      try {
+        r = curHead.p();
+      } catch (e) {
+        r = Promize.reject(e);
+      }
+      r.then(
         (v) => (curHead.res(v), afterRun()),
         (e) => (curHead.rej(e), afterRun())
       );

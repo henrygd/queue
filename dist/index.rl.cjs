@@ -43,7 +43,7 @@ let newQueue = (concurrency, rate, interval) => {
       donePromise = resolveDonePromise?.();
     }
   };
-  let run = () => {
+  let run = (r) => {
     if (scheduled || !head) return;
     if (active >= concurrency) return;
     if (rate !== void 0 && interval !== void 0) {
@@ -64,7 +64,12 @@ let newQueue = (concurrency, rate, interval) => {
     active++;
     let curHead = head;
     head = head.a;
-    curHead.p().then(
+    try {
+      r = curHead.p();
+    } catch (e) {
+      r = Promize.reject(e);
+    }
+    r.then(
       (v) => (curHead.c(v), afterRun()),
       (e) => (curHead.b(e), afterRun())
     );
@@ -99,7 +104,7 @@ let newQueue = (concurrency, rate, interval) => {
     },
     clear() {
       for (let node = head; node; node = node.a) {
-        node.b(new Error("Queue cleared"));
+        node.b(Error("Queue cleared"));
       }
       head = tail = null;
       size = active;

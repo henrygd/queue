@@ -37,12 +37,17 @@ let newQueue = (concurrency) => {
       donePromise = resolveDonePromise?.();
     }
   };
-  let run = () => {
+  let run = (r) => {
     if (head && active < concurrency) {
       active++;
       let curHead = head;
       head = head.a;
-      curHead.p().then(
+      try {
+        r = curHead.p();
+      } catch (e) {
+        r = Promize.reject(e);
+      }
+      r.then(
         (v) => (curHead.c(v), afterRun()),
         (e) => (curHead.b(e), afterRun())
       );
@@ -75,7 +80,7 @@ let newQueue = (concurrency) => {
     },
     clear() {
       for (let node = head; node; node = node.a) {
-        node.b(new Error("Queue cleared"));
+        node.b(Error("Queue cleared"));
       }
       head = tail = null;
       size = active;
